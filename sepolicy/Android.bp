@@ -1,0 +1,25 @@
+//
+// SPDX-FileCopyrightText: 2026 cpday11-dev
+// SPDX-License-Identifier: Apache-2.0
+//
+// Merge PixelOS 17 recovery SELinux CIL with stock Android 16 (202504)
+// vendor_sepolicy.cil and plat_pub_versioned.cil at build time.
+// Installed with a unique stem so it never collides with system/sepolicy's
+// sepolicy.recovery target; BOARD_RECOVERY_IMAGE_PREPARE copies it to /sepolicy.
+
+se_policy_binary {
+    name: "cpday11_merged_recovery_sepolicy",
+    recovery: true,
+    installable: true,
+    ignore_neverallow: true,
+    srcs: [
+        ":recovery_sepolicy.cil",
+        ":plat_202504.cil",
+        "plat_sepolicy_genfs_202504.cil",
+        ":system_ext_202504.cil",
+        ":product_202504.cil",
+        "//vendor/coolpad/cpday11:cpday11_plat_pub_versioned_cil",
+        "//vendor/coolpad/cpday11:cpday11_vendor_sepolicy_cil",
+    ],
+    stem: "sepolicy.cpday11_merged",
+}

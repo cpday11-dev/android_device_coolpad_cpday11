@@ -12,12 +12,17 @@ $(call inherit-product, $(SRC_TARGET_DIR)/product/full_base_telephony.mk)
 # 3. Dalvik heap (matches 12GB RAM / reference OS tuning)
 $(call inherit-product, frameworks/native/build/phone-xhdpi-6144-dalvik-heap.mk)
 
-# 4. Updatable APEX & Virtual A/B
+# 4. Updatable APEX, generic ramdisk (init_boot w/ snapuserd), & Virtual A/B
 $(call inherit-product, $(SRC_TARGET_DIR)/product/updatable_apex.mk)
-$(call inherit-product, $(SRC_TARGET_DIR)/product/virtual_ab_ota/launch_with_vendor_ramdisk.mk)
+$(call inherit-product, $(SRC_TARGET_DIR)/product/generic_ramdisk.mk)
+$(call inherit-product, $(SRC_TARGET_DIR)/product/virtual_ab_ota/vabc_features.mk)
+PRODUCT_VIRTUAL_AB_COMPRESSION_METHOD := lz4
 
-# Dynamic partitions
+# Dynamic partitions & boot images
 PRODUCT_USE_DYNAMIC_PARTITIONS := true
+PRODUCT_BUILD_BOOT_IMAGE := true
+PRODUCT_BUILD_INIT_BOOT_IMAGE := true
+PRODUCT_BUILD_VENDOR_BOOT_IMAGE := true
 TARGET_ENFORCE_AB_OTA_PARTITION_LIST := false
 PRODUCT_ENFORCE_ARTIFACT_PATH_REQUIREMENTS :=
 
@@ -30,6 +35,11 @@ PRODUCT_CHARACTERISTICS := nosdcard,tablet
 # AAPT density config
 PRODUCT_AAPT_CONFIG := normal large xlarge mdpi hdpi xhdpi
 PRODUCT_AAPT_PREF_CONFIG := hdpi
+
+# Kernel Image & first-stage fstab (vendor_boot)
+PRODUCT_COPY_FILES += \
+    device/coolpad/cpday11-kernel/Image:kernel \
+    $(LOCAL_PATH)/rootdir/etc/fstab.mt6789:$(TARGET_COPY_OUT_VENDOR_RAMDISK)/first_stage_ramdisk/fstab.mt6789
 
 # System properties (non-vendor-conflicting defaults)
 PRODUCT_SYSTEM_PROPERTIES += \
@@ -90,14 +100,19 @@ PRODUCT_COPY_FILES += \
 PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/configs/displayconfig/display_id_4627039422300187648.xml:$(TARGET_COPY_OUT_PRODUCT)/etc/displayconfig/display_id_4627039422300187648.xml
 
-# Proprietary vendor (ROM-agnostic self-contained MTK IMS service)
+# Proprietary vendor (ROM-agnostic MTK IMS + vendor_ramdisk HALs + prebuilt vendor/dlkm)
 $(call inherit-product, vendor/coolpad/cpday11/cpday11-vendor.mk)
 
 # MTK IMS compatibility (protected broadcasts + no-op VT/nativecheck JNI stubs)
 PRODUCT_PACKAGES += \
     Cpday11MtkImsCompat \
     libmtk_vt_wrapper \
-    libnativecheck-jni
+    libnativecheck-jni \
+    android.hidl.allocator@1.0-service
+
+# Merged recovery SELinux policy (PixelOS 17 recovery + stock 202504 vendor_sepolicy.cil)
+PRODUCT_PACKAGES += \
+    cpday11_merged_recovery_sepolicy
 
 # Recovery HALs, OTA sideload, and PixelOS Updater (cpday11-dev/ota)
 PRODUCT_PACKAGES += \
