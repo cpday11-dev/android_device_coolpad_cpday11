@@ -1,0 +1,44 @@
+diff --git a/src/com/android/settings/network/SimOnboardingViewModel.kt b/src/com/android/settings/network/SimOnboardingViewModel.kt
+index bcaf0cd..eed3b6f 100644
+--- a/src/com/android/settings/network/SimOnboardingViewModel.kt
++++ b/src/com/android/settings/network/SimOnboardingViewModel.kt
+@@ -268,6 +268,18 @@ class SimOnboardingViewModel(private val application: Application) : AndroidView
+                 targetPortId,
+                 callbackIntent,
+             )
++        } else if (
++            !isMultipleEnabledProfilesSupported(targetSlot) &&
++                getLogicalSlotIndex(targetSlot, targetPortId) !=
++                    SubscriptionManager.INVALID_SIM_SLOT_INDEX &&
++                (removedSubInfo == null || removedSubInfo.isEmbedded)
++        ) {
++            // GSMA SGP.22 EnableProfile atomically disables the currently active profile and
++            // enables the target profile in a single SIM refresh on the same active slot:port,
++            // avoiding an intermediate zero-profile state (which triggers removable eUICC
++            // fallback dummy profiles).
++            Log.d(TAG, "Directly switching eSIM on already-active non-MEP slot:port")
++            euiccManager?.switchToSubscription(subId, targetPortId, callbackIntent)
+         } else if (
+             (telephonyManager?.isMultiSimEnabled() == true &&
+                 removedSubInfo != null &&
+diff --git a/src/com/android/settings/network/SwitchToEuiccSubscriptionSidecar.java b/src/com/android/settings/network/SwitchToEuiccSubscriptionSidecar.java
+index 4a19e62..af36ef7 100644
+--- a/src/com/android/settings/network/SwitchToEuiccSubscriptionSidecar.java
++++ b/src/com/android/settings/network/SwitchToEuiccSubscriptionSidecar.java
+@@ -113,6 +113,16 @@ public class SwitchToEuiccSubscriptionSidecar extends EuiccOperationSidecar {
+             // If the subId is INVALID_SUBSCRIPTION_ID, disable the esim (the default esim slot
+             // which is selected by the framework).
+             switchToSubscription();
++        } else if (!isMultipleEnabledProfilesSupported(targetSlot)
++                && getLogicalSlotIndex(targetSlot, mPort)
++                        != SubscriptionManager.INVALID_SIM_SLOT_INDEX
++                && (removedSubInfo == null || removedSubInfo.isEmbedded())) {
++            // GSMA SGP.22 EnableProfile atomically disables the currently active profile and
++            // enables the target profile in a single SIM refresh on the same active slot:port,
++            // avoiding an intermediate zero-profile state (which triggers removable eUICC
++            // fallback dummy profiles).
++            Log.d(TAG, "Directly switching eSIM on already-active non-MEP slot:port");
++            switchToSubscription();
+         } else if ((mTelephonyManager.isMultiSimEnabled() && removedSubInfo != null
+                 && removedSubInfo.isEmbedded())
+                 || isEsimEnabledAtTargetSlotPort(targetSlot, mPort)) {

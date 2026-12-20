@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Rounded corners (exact 45px from reference Cpday11DisplayCornerOverlay) -->
+    <dimen name="rounded_corner_radius">45px</dimen>
+    <dimen name="rounded_corner_radius_top">45px</dimen>
+    <dimen name="rounded_corner_radius_bottom">45px</dimen>
+    <dimen name="rounded_corner_content_padding">36px</dimen>
+
+    <!-- Status bar heights (84px portrait clears 64px cutout + shifted AppHandle; 44px landscape matches reference) -->
+    <dimen name="status_bar_height">84px</dimen>
+    <dimen name="status_bar_height_default">84px</dimen>
+    <dimen name="status_bar_height_portrait">84px</dimen>
+    <dimen name="status_bar_height_landscape">44px</dimen>
+
+    <!-- Top-center punch-hole camera cutout (physical px, centered at x=360px, inside 76px status bar) -->
+    <string name="config_mainBuiltInDisplayCutout" translatable="false">M 0,14 A 24,24 0 1 0 0,62 A 24,24 0 1 0 0,14 Z</string>
+    <string name="config_mainBuiltInDisplayCutoutRectApproximation" translatable="false">M -26,0 L -26,64 L 26,64 L 26,0 Z</string>
+    <string name="config_mainDisplayShape" translatable="false">M45 0h630s45 0 45 45v1068s0 45 -45 45h-630s-45 0 -45 -45v-1068s0 -45 45 -45</string>
+
+    <!-- 120Hz display refresh rate (overrides 91Hz in vendor FrameworkResOverlayExt) -->
+    <integer name="config_defaultPeakRefreshRate">120</integer>
+    <integer name="config_defaultRefreshRate">120</integer>
+
+    <!-- Tablet / large screen behavior -->
+    <bool name="config_showNavigationBar">true</bool>
+    <bool name="config_allowAllRotations">true</bool>
+    <bool name="config_canInternalDisplayHostDesktops">true</bool>
+    <bool name="config_supportsSplitScreenMultiWindow">true</bool>
+    <bool name="config_enableMultiUserUI">true</bool>
+
+    <!-- Hardware capabilities -->
+    <bool name="config_dozeAlwaysOnDisplayAvailable">false</bool>
+    <bool name="config_enableAutoPowerModes">true</bool>
+    <bool name="config_useDevInputEventForAudioJack">true</bool>
+
+    <!-- IMS / VoLTE / VoWiFi -->
+    <bool name="config_device_volte_available">true</bool>
+    <bool name="config_device_wfc_ims_available">true</bool>
+    <bool name="config_device_vt_available">false</bool>
+    <bool name="config_allow_ussd_over_ims">true</bool>
+
+    <!-- Fallback brightness configuration & auto-brightness curve (matches display_id XML) -->
+    <bool name="config_automatic_brightness_available">true</bool>
+    <item name="config_screenBrightnessSettingMinimumFloat" format="float" type="dimen">0.004</item>
+    <item name="config_screenBrightnessSettingMaximumFloat" format="float" type="dimen">1.0</item>
+    <item name="config_screenBrightnessSettingDefaultFloat" format="float" type="dimen">0.45</item>
+    <item name="config_screenBrightnessDimFloat" format="float" type="dimen">0.04</item>
+    <integer-array name="config_autoBrightnessLevels">
+        <item>2</item>
+        <item>5</item>
+        <item>10</item>
+        <item>25</item>
+        <item>50</item>
+        <item>100</item>
+        <item>200</item>
+        <item>400</item>
+        <item>800</item>
+        <item>1500</item>
+        <item>3000</item>
+        <item>6000</item>
+        <item>12000</item>
+        <item>25000</item>
+    </integer-array>
+    <integer-array name="config_autoBrightnessLcdBacklightValues">
+        <item>3</item>
+        <item>6</item>
+        <item>12</item>
+        <item>19</item>
+        <item>32</item>
+        <item>45</item>
+        <item>57</item>
+        <item>73</item>
+        <item>92</item>
+        <item>117</item>
+        <item>148</item>
+        <item>184</item>
+        <item>219</item>
+        <item>242</item>
+        <item>255</item>
+    </integer-array>
+</resources>

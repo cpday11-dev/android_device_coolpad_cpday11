@@ -1,0 +1,4 @@
+runtime_resource_overlay {
+    name: "Cpday11UpdaterOverlay",
+    product_specific: true,
+}

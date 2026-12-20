@@ -1,0 +1,197 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    SPDX-FileCopyrightText: 2026 The PixelOS Project
+    SPDX-License-Identifier: Apache-2.0
+
+    Calibrated power_profile.xml for Coolpad CPDAY11 (MT6789 / Helio G99).
+    Battery capacity (2946 mAh) and CPU OPP tables match live device sysfs:
+      - /sys/class/power_supply/battery/charge_full_design = 2946000 uAh
+      - policy0: 6x Cortex-A55 (500 MHz - 2000 MHz, 24 steps)
+      - policy6: 2x Cortex-A76 (725 MHz - 2200 MHz, 16 steps)
+-->
+<device name="Android">
+    <!-- Display related values (6.38" 720x1158 IPS LCD, ~500 nits) -->
+    <item name="ambient.on.display0">40.0</item>
+    <item name="screen.on.display0">85.0</item>
+    <item name="screen.full.display0">320.0</item>
+
+    <!-- Connectivity -->
+    <item name="bluetooth.active">42.0</item>
+    <item name="bluetooth.on">1.2</item>
+    <item name="bluetooth.controller.idle">1.2</item>
+    <item name="bluetooth.controller.rx">35.0</item>
+    <item name="bluetooth.controller.tx">45.0</item>
+    <item name="bluetooth.controller.voltage">3850</item>
+
+    <item name="wifi.on">1.5</item>
+    <item name="wifi.active">180.0</item>
+    <item name="wifi.scan">85.0</item>
+    <item name="wifi.controller.idle">2.0</item>
+    <item name="wifi.controller.rx">140.0</item>
+    <item name="wifi.controller.tx">210.0</item>
+    <array name="wifi.controller.tx_levels">
+    </array>
+    <item name="wifi.controller.voltage">3850</item>
+    <array name="wifi.batchedscan">
+        <value>.0002</value>
+        <value>.002</value>
+        <value>.02</value>
+        <value>.2</value>
+        <value>2</value>
+    </array>
+
+    <!-- Media / Camera / Sensors -->
+    <item name="audio">28.0</item>
+    <item name="video">65.0</item>
+    <item name="camera.flashlight">180.0</item>
+    <item name="camera.avg">480.0</item>
+
+    <item name="gps.on">42.0</item>
+    <array name="gps.signalqualitybased">
+        <value>45.0</value>
+        <value>28.0</value>
+    </array>
+    <item name="gps.voltage">3850</item>
+
+    <!-- Cellular radio -->
+    <item name="radio.active">195.0</item>
+    <item name="radio.scanning">45.0</item>
+    <array name="radio.on">
+        <value>4.0</value>
+        <value>2.0</value>
+    </array>
+
+    <modem>
+        <sleep>2.0</sleep>
+        <idle>15.0</idle>
+        <active rat="DEFAULT">
+            <receive>160.0</receive>
+            <transmit level="0">110.0</transmit>
+            <transmit level="1">145.0</transmit>
+            <transmit level="2">210.0</transmit>
+            <transmit level="3">310.0</transmit>
+            <transmit level="4">420.0</transmit>
+        </active>
+        <active rat="LTE">
+            <receive>160.0</receive>
+            <transmit level="0">110.0</transmit>
+            <transmit level="1">145.0</transmit>
+            <transmit level="2">210.0</transmit>
+            <transmit level="3">310.0</transmit>
+            <transmit level="4">420.0</transmit>
+        </active>
+    </modem>
+    <item name="modem.controller.voltage">3850</item>
+
+    <!-- CPU clusters (MT6789: 6x Cortex-A55 + 2x Cortex-A76) -->
+    <item name="cpu.suspend">4.5</item>
+    <item name="cpu.idle">2.5</item>
+    <item name="cpu.active">6.0</item>
+
+    <array name="cpu.clusters.cores">
+        <value>6</value> <!-- cluster0: cpu0..5 (Cortex-A55) -->
+        <value>2</value> <!-- cluster1: cpu6..7 (Cortex-A76) -->
+    </array>
+
+    <item name="cpu.cluster_power.cluster0">18.0</item>
+    <item name="cpu.cluster_power.cluster1">35.0</item>
+
+    <!-- Cluster 0: 24 ascending frequencies in kHz -->
+    <array name="cpu.core_speeds.cluster0">
+        <value>500000</value>
+        <value>650000</value>
+        <value>700000</value>
+        <value>750000</value>
+        <value>800000</value>
+        <value>850000</value>
+        <value>900000</value>
+        <value>950000</value>
+        <value>1000000</value>
+        <value>1050000</value>
+        <value>1100000</value>
+        <value>1150000</value>
+        <value>1200000</value>
+        <value>1250000</value>
+        <value>1300000</value>
+        <value>1350000</value>
+        <value>1400000</value>
+        <value>1450000</value>
+        <value>1500000</value>
+        <value>1600000</value>
+        <value>1700000</value>
+        <value>1800000</value>
+        <value>1900000</value>
+        <value>2000000</value>
+    </array>
+    <array name="cpu.core_power.cluster0">
+        <value>11.0</value>
+        <value>14.5</value>
+        <value>16.0</value>
+        <value>17.5</value>
+        <value>19.5</value>
+        <value>21.5</value>
+        <value>23.5</value>
+        <value>26.0</value>
+        <value>29.0</value>
+        <value>32.0</value>
+        <value>35.5</value>
+        <value>39.0</value>
+        <value>43.0</value>
+        <value>47.0</value>
+        <value>51.5</value>
+        <value>56.5</value>
+        <value>62.0</value>
+        <value>68.0</value>
+        <value>74.5</value>
+        <value>82.0</value>
+        <value>90.0</value>
+        <value>98.0</value>
+        <value>106.5</value>
+        <value>115.0</value>
+    </array>
+
+    <!-- Cluster 1: 16 ascending frequencies in kHz -->
+    <array name="cpu.core_speeds.cluster1">
+        <value>725000</value>
+        <value>800000</value>
+        <value>900000</value>
+        <value>1000000</value>
+        <value>1100000</value>
+        <value>1200000</value>
+        <value>1300000</value>
+        <value>1400000</value>
+        <value>1500000</value>
+        <value>1600000</value>
+        <value>1700000</value>
+        <value>1800000</value>
+        <value>1900000</value>
+        <value>2000000</value>
+        <value>2100000</value>
+        <value>2200000</value>
+    </array>
+    <array name="cpu.core_power.cluster1">
+        <value>48.0</value>
+        <value>56.0</value>
+        <value>68.0</value>
+        <value>82.0</value>
+        <value>98.0</value>
+        <value>116.0</value>
+        <value>136.0</value>
+        <value>158.0</value>
+        <value>182.0</value>
+        <value>208.0</value>
+        <value>236.0</value>
+        <value>266.0</value>
+        <value>298.0</value>
+        <value>332.0</value>
+        <value>370.0</value>
+        <value>410.0</value>
+    </array>
+
+    <array name="memory.bandwidths">
+        <value>22.7</value>
+    </array>
+
+    <!-- Exact design capacity from /sys/class/power_supply/battery/charge_full_design -->
+    <item name="battery.capacity">2946</item>
+</device>

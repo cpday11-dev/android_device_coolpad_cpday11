@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.coolpad.cpday11.mtkimscompat">
+
+    <protected-broadcast android:name="com.mediatek.common.carrierexpress.operator_config_changed" />
+    <protected-broadcast android:name="com.mediatek.common.carrierexpress.action.user_notification_intent" />
+    <protected-broadcast android:name="com.mediatek.common.carrierexpress.cxp_reset_modem" />
+    <protected-broadcast android:name="com.mediatek.common.carrierexpress.cxp_set_vendor_prop" />
+    <protected-broadcast android:name="com.mediatek.ims.ACTION_ROAM_STATE_CACHE" />
+    <protected-broadcast android:name="com.mediatek.ims.MTK_RCS_REG_STATE" />
+    <protected-broadcast android:name="android.intent.action.NOTIFY_CONNECTION_ERROR" />
+    <protected-broadcast android:name="android.intent.action.ROVE_OUT_ALERT" />
+    <protected-broadcast android:name="com.mediatek.intent.action.AIRPLANE_CHANGE_DONE" />
+    <protected-broadcast android:name="com.mediatek.intent.action.LOCATED_PLMN_CHANGED" />
+    <protected-broadcast android:name="com.mediatek.intent.action.MODEM_POWER_CHANGE" />
+    <protected-broadcast android:name="com.mediatek.intent.action.MSIM_MODE" />
+    <protected-broadcast android:name="com.mediatek.intent.action.RADIO_STATE_CHANGED" />
+    <protected-broadcast android:name="com.mediatek.intent.action.TETHERING_CHANGED" />
+    <protected-broadcast android:name="com.mediatek.phone.ACTION_SIM_RECOVERY_DONE" />
+    <protected-broadcast android:name="com.mediatek.phone.ACTION_COMMON_SLOT_NO_CHANGED" />
+
+    <application android:hasCode="false" />
+</manifest>

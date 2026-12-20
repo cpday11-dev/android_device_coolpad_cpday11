@@ -1,0 +1,4 @@
+runtime_resource_overlay {
+    name: "Cpday11TelephonyOverlay",
+    product_specific: true,
+}

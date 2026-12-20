@@ -1,0 +1,364 @@
+diff --git a/src/java/com/android/internal/telephony/GsmCdmaPhone.java b/src/java/com/android/internal/telephony/GsmCdmaPhone.java
+index 5e143d7..6c3dcb7 100644
+--- a/src/java/com/android/internal/telephony/GsmCdmaPhone.java
++++ b/src/java/com/android/internal/telephony/GsmCdmaPhone.java
+@@ -4304,8 +4304,8 @@ public class GsmCdmaPhone extends Phone {
+ 
+         logd("reapplyUiccAppsEnablementIfNeeded: retries=" + retries + ", subInfo=" + info);
+ 
+-        // If info is null, it could be a new subscription. By default we enable it.
+-        boolean expectedValue = info == null || info.areUiccApplicationsEnabled();
++        // Always keep UICC applications powered on for eUICC slots so ISD-R remains reachable.
++        boolean expectedValue = slot.isEuicc() || info == null || info.areUiccApplicationsEnabled();
+ 
+         // If for any reason current state is different from configured state, re-apply the
+         // configured state.
+@@ -4331,6 +4331,16 @@ public class GsmCdmaPhone extends Phone {
+             return;
+         }
+ 
++        if (!enable && slot.isEuicc()) {
++            loge("Refusing to disable UICC applications on eUICC slot for phone " + mPhoneId);
++            if (onCompleteMessage != null) {
++                AsyncResult.forMessage(onCompleteMessage, null,
++                        new IllegalStateException("Cannot disable UICC applications on eUICC slot"));
++                onCompleteMessage.sendToTarget();
++            }
++            return;
++        }
++
+         mCi.enableUiccApplications(enable, onCompleteMessage);
+     }
+ 
+diff --git a/src/java/com/android/internal/telephony/euicc/EuiccConnector.java b/src/java/com/android/internal/telephony/euicc/EuiccConnector.java
+index b919bdd..5ad45a8 100644
+--- a/src/java/com/android/internal/telephony/euicc/EuiccConnector.java
++++ b/src/java/com/android/internal/telephony/euicc/EuiccConnector.java
+@@ -450,6 +450,11 @@ public class EuiccConnector extends StateMachine implements ServiceConnection {
+         sendMessage(CMD_GET_EID, cardId, 0 /* arg2 */, callback);
+     }
+ 
++    /** Asynchronously fetch the EID by physical slot ID (used before cardId is initialized). */
++    public void getEidBySlotId(int slotId, GetEidCommandCallback callback) {
++        sendMessage(CMD_GET_EID, slotId, 1 /* arg2=1: arg1 is physical slotId */, callback);
++    }
++
+     /** Asynchronously fetch the available memory in bytes. */
+     @VisibleForTesting(visibility = PACKAGE)
+     public void getAvailableMemoryInBytes(
+@@ -766,7 +771,9 @@ public class EuiccConnector extends StateMachine implements ServiceConnection {
+                 final BaseEuiccCommandCallback callback = getCallback(message);
+                 onCommandStart(callback);
+                 final int cardId = message.arg1;
+-                final int slotId = getSlotIdFromCardId(cardId);
++                final int slotId = (message.what == CMD_GET_EID && message.arg2 == 1)
++                        ? message.arg1
++                        : getSlotIdFromCardId(cardId);
+                 try {
+                     switch (message.what) {
+                         case CMD_GET_EID: {
+diff --git a/src/java/com/android/internal/telephony/euicc/EuiccController.java b/src/java/com/android/internal/telephony/euicc/EuiccController.java
+index 256325e..c414dbc 100644
+--- a/src/java/com/android/internal/telephony/euicc/EuiccController.java
++++ b/src/java/com/android/internal/telephony/euicc/EuiccController.java
+@@ -1900,6 +1900,11 @@ public class EuiccController extends IEuiccController.Stub {
+         return currentEmbeddedSubscriptionIds;
+     }
+ 
++    /** Asynchronously fetch the EID for a physical slot via the bound EuiccService. */
++    public void getEidForSlot(int slotId, EuiccConnector.GetEidCommandCallback callback) {
++        mConnector.getEidBySlotId(slotId, callback);
++    }
++
+     @Nullable
+     private String blockingGetEidFromEuiccService(int cardId) {
+         CountDownLatch latch = new CountDownLatch(1);
+diff --git a/src/java/com/android/internal/telephony/uicc/UiccController.java b/src/java/com/android/internal/telephony/uicc/UiccController.java
+index bcf1faa..9269e6f 100644
+--- a/src/java/com/android/internal/telephony/uicc/UiccController.java
++++ b/src/java/com/android/internal/telephony/uicc/UiccController.java
+@@ -1679,22 +1679,40 @@ public class UiccController extends Handler {
+ 
+         // set mCardStrings and the defaultEuiccCardId using the now available EID
+         String eid = card.getEid();
+-        addCardId(eid);
+-        if (mDefaultEuiccCardId == UNINITIALIZED_CARD_ID
+-                || mDefaultEuiccCardId == TEMPORARILY_UNSUPPORTED_CARD_ID) {
+-            if (!mUiccSlots[slotId].isRemovable()) {
+-                mDefaultEuiccCardId = convertToPublicCardId(eid);
+-                logl("onEidReady: eid="
+-                        + Rlog.pii(TelephonyUtils.IS_DEBUGGABLE, eid)
+-                        + " slot=" + slotId + " mDefaultEuiccCardId=" + mDefaultEuiccCardId);
+-            } else if (!mHasActiveBuiltInEuicc) {
+-                // we only set a removable eUICC to the default if there are no active non-removable
+-                // eUICCs
+-                mDefaultEuiccCardId = convertToPublicCardId(eid);
+-                logl("onEidReady: eid="
+-                        + Rlog.pii(TelephonyUtils.IS_DEBUGGABLE, eid)
+-                        + " from removable eUICC in slot=" + slotId + " mDefaultEuiccCardId="
+-                        + mDefaultEuiccCardId);
++        if (!TextUtils.isEmpty(eid)) {
++            addCardId(eid);
++            boolean updatedDefaultEuicc = false;
++            if (mDefaultEuiccCardId == UNINITIALIZED_CARD_ID
++                    || mDefaultEuiccCardId == TEMPORARILY_UNSUPPORTED_CARD_ID) {
++                if (!mUiccSlots[slotId].isRemovable()) {
++                    mDefaultEuiccCardId = convertToPublicCardId(eid);
++                    updatedDefaultEuicc = true;
++                    logl("onEidReady: eid="
++                            + Rlog.pii(TelephonyUtils.IS_DEBUGGABLE, eid)
++                            + " slot=" + slotId + " mDefaultEuiccCardId=" + mDefaultEuiccCardId);
++                } else if (!mHasActiveBuiltInEuicc) {
++                    // we only set a removable eUICC to the default if there are no active
++                    // non-removable eUICCs
++                    mDefaultEuiccCardId = convertToPublicCardId(eid);
++                    updatedDefaultEuicc = true;
++                    logl("onEidReady: eid="
++                            + Rlog.pii(TelephonyUtils.IS_DEBUGGABLE, eid)
++                            + " from removable eUICC in slot=" + slotId + " mDefaultEuiccCardId="
++                            + mDefaultEuiccCardId);
++                }
++            }
++            if (updatedDefaultEuicc && mDefaultEuiccCardId >= 0) {
++                SubscriptionManagerService sms = SubscriptionManagerService.getInstance();
++                if (sms != null) {
++                    sms.updateEmbeddedSubscriptions(List.of(mDefaultEuiccCardId), null);
++                }
++                final BroadcastOptions options = BroadcastOptions.makeBasic();
++                options.setBackgroundActivityStartsAllowed(true);
++                Intent intent = new Intent(TelephonyManager.ACTION_SIM_SLOT_STATUS_CHANGED);
++                intent.addFlags(Intent.FLAG_RECEIVER_REGISTERED_ONLY_BEFORE_BOOT);
++                mContext.sendBroadcastAsUser(intent, UserHandle.ALL,
++                        android.Manifest.permission.READ_PRIVILEGED_PHONE_STATE,
++                        options.toBundle());
+             }
+         }
+         card.unregisterForEidReady(this);
+diff --git a/src/java/com/android/internal/telephony/uicc/UiccSlot.java b/src/java/com/android/internal/telephony/uicc/UiccSlot.java
+index df82d76..3748bd8 100644
+--- a/src/java/com/android/internal/telephony/uicc/UiccSlot.java
++++ b/src/java/com/android/internal/telephony/uicc/UiccSlot.java
+@@ -221,7 +221,9 @@ public class UiccSlot extends Handler {
+     public void update(CommandsInterface[] ci, IccSlotStatus iss, int slotIndex) {
+         synchronized (mLock) {
+             IccSimPortInfo[] simPortInfos = iss.mSimPortInfos;
+-            parseAtr(iss.atr);
++            if (iss.cardState.isCardPresent()) {
++                parseAtr(iss.atr);
++            }
+             mEid = iss.eid;
+             mIsRemovable = isSlotRemovable(slotIndex);
+ 
+@@ -421,6 +423,11 @@ public class UiccSlot extends Handler {
+         UiccController.getInstance().updateSimState(phoneId, IccCardConstants.State.ABSENT, null);
+         // no card present in the slot now; dispose port and then card if needed.
+         disposeUiccCardIfNeeded(false /* sim state is not unknown */, portIndex);
++        if (mUiccCard == null) {
++            mAtr = null;
++            mIsEuicc = false;
++            mMinimumVoltageClass = VOLTAGE_CLASS_UNKNOWN;
++        }
+         // If SLOT_STATUS is the last event, wrong subscription is getting invalidate during
+         // slot switch event. To avoid it, reset the phoneId corresponding to the portIndex.
+         mPortIdxToPhoneId.put(portIndex, INVALID_PHONE_ID);
+@@ -527,6 +534,12 @@ public class UiccSlot extends Handler {
+     }
+ 
+     private void parseAtr(String atr) {
++        if (TextUtils.isEmpty(atr) && mAtr != null) {
++            // Some modems (e.g. MTK RIL) omit ATR in GET_SIM_STATUS when UICC apps are
++            // disabled or refreshing while still reporting it in GET_SLOT_STATUS. Keep the
++            // previously parsed ATR while the card remains present.
++            return;
++        }
+         mAtr = AnswerToReset.parseAtr(atr);
+         checkIsEuiccSupported();
+         checkMinimumVoltageClass();
+@@ -561,6 +574,12 @@ public class UiccSlot extends Handler {
+     }
+ 
+     public String getEid() {
++        if (TextUtils.isEmpty(mEid) && mUiccCard instanceof EuiccCard) {
++            String cardEid = ((EuiccCard) mUiccCard).getEid();
++            if (!TextUtils.isEmpty(cardEid)) {
++                return cardEid;
++            }
++        }
+         return mEid;
+     }
+ 
+diff --git a/src/java/com/android/internal/telephony/uicc/euicc/EuiccCard.java b/src/java/com/android/internal/telephony/uicc/euicc/EuiccCard.java
+index 698fbc8..a9945df 100644
+--- a/src/java/com/android/internal/telephony/uicc/euicc/EuiccCard.java
++++ b/src/java/com/android/internal/telephony/uicc/euicc/EuiccCard.java
+@@ -28,9 +28,12 @@ import android.util.IndentingPrintWriter;
+ 
+ import com.android.internal.annotations.VisibleForTesting;
+ import com.android.internal.telephony.CommandsInterface;
++import com.android.internal.telephony.euicc.EuiccConnector;
++import com.android.internal.telephony.euicc.EuiccController;
+ import com.android.internal.telephony.uicc.IccCardStatus;
+ import com.android.internal.telephony.uicc.IccSlotStatus.MultipleEnabledProfilesMode;
+ import com.android.internal.telephony.uicc.UiccCard;
++import com.android.internal.telephony.uicc.UiccController;
+ import com.android.internal.telephony.uicc.UiccPort;
+ import com.android.internal.telephony.uicc.euicc.async.AsyncResultCallback;
+ import com.android.telephony.Rlog;
+@@ -42,12 +45,18 @@ public class EuiccCard extends UiccCard {
+     private static final String LOG_TAG = "EuiccCard";
+     private static final boolean DBG = true;
+ 
++    private static final long[] EID_FALLBACK_RETRY_DELAYS_MS = {
++            2000L, 3000L, 4000L, 5000L, 5000L, 5000L
++    };
++
++    private final int mPhoneId;
+     private volatile String mEid;
+     private RegistrantList mEidReadyRegistrants;
+ 
+     public EuiccCard(Context c, CommandsInterface ci, IccCardStatus ics, int phoneId, Object lock,
+             MultipleEnabledProfilesMode supportedMepMode) {
+         super(c, ci, ics, phoneId, lock, supportedMepMode);
++        mPhoneId = phoneId;
+         if (TextUtils.isEmpty(ics.eid)) {
+             loge("no eid given in constructor for phone " + phoneId);
+             loadEidAndNotifyRegistrants();
+@@ -127,10 +136,15 @@ public class EuiccCard extends UiccCard {
+         AsyncResultCallback<String> cardCb = new AsyncResultCallback<String>() {
+             @Override
+             public void onResult(String result) {
+-                mEid = result;
+-                mCardId = result;
+                 if (TextUtils.isEmpty(result)) {
+-                    logd("eid is loaded but empty ");
++                    Rlog.w(LOG_TAG, "EuiccPort.getEid returned empty, falling back to EuiccService"
++                            + " for phone " + mPhoneId);
++                    loadEidFromEuiccServiceWithRetry(euiccMainThreadHandler, 0);
++                    return;
++                }
++                synchronized (mLock) {
++                    mEid = result;
++                    mCardId = result;
+                 }
+                 if (mEidReadyRegistrants != null) {
+                     mEidReadyRegistrants.notifyRegistrants(new AsyncResult(null, null, null));
+@@ -139,19 +153,82 @@ public class EuiccCard extends UiccCard {
+ 
+             @Override
+             public void onException(Throwable e) {
+-                // Still notifying registrants even getting eid fails.
+-                if (mEidReadyRegistrants != null) {
+-                    mEidReadyRegistrants.notifyRegistrants(new AsyncResult(null, null, null));
+-                }
+-                mEid = "";
+-                mCardId = "";
+-                Rlog.e(LOG_TAG, "Failed loading eid", e);
++                Rlog.w(LOG_TAG, "EuiccPort.getEid failed, falling back to EuiccService for phone "
++                        + mPhoneId, e);
++                loadEidFromEuiccServiceWithRetry(euiccMainThreadHandler, 0);
+             }
+         };
+         ((EuiccPort) mUiccPorts.get(TelephonyManager.DEFAULT_PORT_INDEX)).getEid(cardCb,
+                 euiccMainThreadHandler);
+     }
+ 
++    private void loadEidFromEuiccServiceWithRetry(Handler handler, int attempt) {
++        EuiccController controller = null;
++        try {
++            controller = EuiccController.get();
++        } catch (IllegalStateException e) {
++            logd("EuiccController not initialized yet (attempt " + attempt + ")");
++        }
++        if (controller == null) {
++            scheduleEidFallbackRetry(handler, attempt);
++            return;
++        }
++        int slotId = UiccController.getInstance().getSlotIdFromPhoneId(mPhoneId);
++        if (slotId < 0) {
++            slotId = mPhoneId;
++        }
++        final int targetSlotId = slotId;
++        logd("Loading EID from EuiccService for slot " + targetSlotId + " (attempt " + attempt
++                + ")");
++        controller.getEidForSlot(targetSlotId, new EuiccConnector.GetEidCommandCallback() {
++            @Override
++            public void onGetEidComplete(String eid) {
++                handler.post(() -> {
++                    if (!TextUtils.isEmpty(eid)) {
++                        synchronized (mLock) {
++                            mEid = eid;
++                            mCardId = eid;
++                        }
++                        logi("Loaded EID from EuiccService for slot " + targetSlotId);
++                        if (mEidReadyRegistrants != null) {
++                            mEidReadyRegistrants.notifyRegistrants(
++                                    new AsyncResult(null, null, null));
++                        }
++                    } else {
++                        Rlog.w(LOG_TAG, "EuiccService returned empty EID for slot " + targetSlotId
++                                + " (attempt " + attempt + ")");
++                        scheduleEidFallbackRetry(handler, attempt);
++                    }
++                });
++            }
++
++            @Override
++            public void onEuiccServiceUnavailable() {
++                handler.post(() -> {
++                    Rlog.w(LOG_TAG, "EuiccService unavailable while loading EID for slot "
++                            + targetSlotId + " (attempt " + attempt + ")");
++                    scheduleEidFallbackRetry(handler, attempt);
++                });
++            }
++        });
++    }
++
++    private void scheduleEidFallbackRetry(Handler handler, int attempt) {
++        if (attempt + 1 < EID_FALLBACK_RETRY_DELAYS_MS.length) {
++            handler.postDelayed(() -> loadEidFromEuiccServiceWithRetry(handler, attempt + 1),
++                    EID_FALLBACK_RETRY_DELAYS_MS[attempt]);
++        } else {
++            loge("Exhausted retries loading EID from EuiccService for phone " + mPhoneId);
++            synchronized (mLock) {
++                mEid = "";
++                mCardId = "";
++            }
++            if (mEidReadyRegistrants != null) {
++                mEidReadyRegistrants.notifyRegistrants(new AsyncResult(null, null, null));
++            }
++        }
++    }
++
+     /**
+      * Gets the EID synchronously.
+      * @return The EID string. Returns null if it is not ready yet.
+diff --git a/src/java/com/android/internal/telephony/metrics/TelephonyMetrics.java b/src/java/com/android/internal/telephony/metrics/TelephonyMetrics.java
+new file mode 100644
+index 0000000..17cf16e
+--- /dev/null
++++ b/src/java/com/android/internal/telephony/metrics/TelephonyMetrics.java
+@@ -0,0 +1,24 @@
++package com.android.internal.telephony.metrics;
++
++/**
++ * Minimal no-op compatibility stub for prebuilt Android 16 MTK ImsService.
++ */
++public class TelephonyMetrics {
++    private static final TelephonyMetrics sInstance = new TelephonyMetrics();
++
++    private TelephonyMetrics() {}
++
++    public static TelephonyMetrics getInstance() {
++        return sInstance;
++    }
++
++    public void writeOnRilSolicitedResponse(
++            int phoneId, int rilSerial, int rilError, int rilRequest, Object ret) {}
++
++    public void writeOnRilTimeoutResponse(int phoneId, int rilSerial, int rilRequest) {}
++
++    public void writeRilAnswer(int phoneId, int rilSerial) {}
++
++    public void writeRilSendSms(
++            int phoneId, int rilSerial, int tech, int format, long messageId) {}
++}

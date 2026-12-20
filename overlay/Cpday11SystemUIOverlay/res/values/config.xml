@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Tablet communal / glanceable hub -->
+    <bool name="config_communalServiceEnabled">true</bool>
+    <bool name="config_showUmoOnHub">true</bool>
+</resources>

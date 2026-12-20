@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="status_bar_height">44px</dimen>
+    <dimen name="status_bar_height_default">44px</dimen>
+    <dimen name="status_bar_height_landscape">44px</dimen>
+</resources>

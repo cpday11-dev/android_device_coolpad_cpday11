@@ -1,0 +1,26 @@
+android_app {
+    name: "Cpday11MtkImsCompat",
+    manifest: "AndroidManifest.xml",
+    sdk_version: "current",
+    certificate: "platform",
+    system_ext_specific: true,
+    dex_preopt: {
+        enabled: false,
+    },
+}
+
+cc_library_shared {
+    name: "libmtk_vt_wrapper",
+    srcs: ["mtk_vt_wrapper_stub.cpp"],
+    header_libs: ["jni_headers"],
+    system_ext_specific: true,
+    cflags: ["-Wall", "-Wextra", "-Wno-unused-parameter"],
+}
+
+cc_library_shared {
+    name: "libnativecheck-jni",
+    srcs: ["nativecheck_stub.cpp"],
+    header_libs: ["jni_headers"],
+    system_ext_specific: true,
+    cflags: ["-Wall", "-Wextra", "-Wno-unused-parameter"],
+}

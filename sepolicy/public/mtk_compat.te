@@ -1,0 +1,55 @@
+# MTK 202504 system_ext public SELinux types referenced by prebuilt vendor_a policy
+
+# Sysfs / proc / dev / file / service
+type mtd_device, dev_type;
+type proc_dynamic_debug_control, fs_type, proc_type;
+type sysfs_headset, fs_type, sysfs_type;
+type sysfs_pmu, fs_type, sysfs_type;
+type sysfs_vbus, fs_type, sysfs_type;
+type smartplatformserver_exec, system_file_type, exec_type, file_type;
+type smartplatformserver_service, service_manager_type;
+
+# Properties
+system_public_prop(system_mtk_atci_sys_prop)
+system_public_prop(system_mtk_ctl_emdlogger1_prop)
+system_public_prop(system_mtk_ctl_emdlogger2_prop)
+system_public_prop(system_mtk_ctl_emdlogger3_prop)
+system_public_prop(system_mtk_ctl_mdlogger_prop)
+system_public_prop(system_mtk_heavy_loading_prop)
+system_public_prop(system_mtk_init_svc_aee_aedv_prop)
+system_public_prop(system_mtk_init_svc_emdlogger1_prop)
+system_restricted_prop(system_mtk_init_svc_md_monitor_prop)
+system_public_prop(system_mtk_persist_mtk_aee_prop)
+system_public_prop(system_mtk_pkm_init_prop)
+
+# Domains
+type GoogleOtaBinder, domain, coredomain;
+type aee_core_forwarder, domain, coredomain;
+type apmsrv_app, domain, coredomain;
+type atci_service_sys, domain, coredomain;
+type boot_logo_updater, domain, coredomain;
+type camerapostalgo, domain, coredomain;
+type connsyslogger, domain, coredomain;
+type em_app, domain, coredomain;
+type em_svr, domain, coredomain;
+type emdlogger, domain, coredomain;
+type emsensor_app, domain, coredomain;
+type kpoc_charger, domain, coredomain;
+type loghidlsysservice, domain, coredomain;
+type magt, domain, coredomain;
+type mdi_redirector, domain, coredomain;
+type mdlogger, domain, coredomain;
+type mdmi_redirector, domain, coredomain;
+type mediahelper, domain, coredomain;
+type mobile_log_d, domain, coredomain;
+type modemdbfilter_client, domain, coredomain;
+type mtkbootanimation, domain, coredomain;
+type netdiag, domain, coredomain;
+type osi, domain, coredomain;
+type rsu_app, domain, coredomain;
+type smartplatformserver, domain, coredomain;
+type teeregistryd_app, domain, coredomain;
+type terservice, domain, coredomain;
+type thermald, domain, coredomain;
+type usp_service, domain, coredomain;
+type vtservice, domain, coredomain;

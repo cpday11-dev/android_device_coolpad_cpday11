@@ -1,0 +1,79 @@
+diff --git a/app/src/main/AndroidManifest.xml b/app/src/main/AndroidManifest.xml
+index b890eab..55b1011 100644
+--- a/app/src/main/AndroidManifest.xml
++++ b/app/src/main/AndroidManifest.xml
+@@ -28,13 +28,7 @@
+         tools:targetApi="tiramisu">
+         <activity
+             android:name=".ui.PrivilegedMainActivity"
+-            android:exported="true">
+-            <intent-filter>
+-                <action android:name="android.intent.action.MAIN" />
+-
+-                <category android:name="android.intent.category.LAUNCHER" />
+-            </intent-filter>
+-        </activity>
++            android:exported="false" />
+ 
+         <service
+             android:name=".service.OpenEuiccService"
+diff --git a/app/src/main/java/im/angry/openeuicc/core/PrivilegedEuiccChannelFactory.kt b/app/src/main/java/im/angry/openeuicc/core/PrivilegedEuiccChannelFactory.kt
+index 387e7c6..bace91e 100644
+--- a/app/src/main/java/im/angry/openeuicc/core/PrivilegedEuiccChannelFactory.kt
++++ b/app/src/main/java/im/angry/openeuicc/core/PrivilegedEuiccChannelFactory.kt
+@@ -20,8 +20,17 @@ class PrivilegedEuiccChannelFactory(context: Context) : DefaultEuiccChannelFacto
+         val port = port as RealUiccPortInfoCompat
+         if (port.card.isRemovable) {
+             // Attempt unprivileged (OMAPI) before TelephonyManager
+-            // but still try TelephonyManager in case OMAPI is broken
+-            super.tryOpenEuiccChannel(port, isdrAid, seId)?.let { return it }
++            // but still try TelephonyManager in case OMAPI is broken or returns an invalid channel
++            super.tryOpenEuiccChannel(port, isdrAid, seId)?.let { channel ->
++                if (channel.valid) {
++                    return channel
++                }
++                Log.w(
++                    DefaultEuiccChannelManager.TAG,
++                    "OMAPI channel opened but invalid for slot ${port.card.physicalSlotIndex}, falling back to TelephonyManager"
++                )
++                channel.close()
++            }
+         }
+ 
+         if (port.card.isEuicc || preferenceRepository.removableTelephonyManagerFlow.first()) {
+@@ -30,7 +39,7 @@ class PrivilegedEuiccChannelFactory(context: Context) : DefaultEuiccChannelFacto
+                 "Trying TelephonyManager for slot ${port.card.physicalSlotIndex} port ${port.portIndex}"
+             )
+             try {
+-                return EuiccChannelImpl(
++                val channel = EuiccChannelImpl(
+                     context.getString(R.string.channel_type_telephony_manager),
+                     port,
+                     TelephonyManagerApduInterface(
+@@ -45,6 +54,14 @@ class PrivilegedEuiccChannelFactory(context: Context) : DefaultEuiccChannelFacto
+                     context.preferenceRepository.httpProxyFlow,
+                     context.preferenceRepository.es10xMssFlow,
+                 )
++                if (channel.valid) {
++                    return channel
++                }
++                Log.w(
++                    DefaultEuiccChannelManager.TAG,
++                    "TelephonyManager channel opened but invalid for slot ${port.card.physicalSlotIndex} port ${port.portIndex}"
++                )
++                channel.close()
+             } catch (_: IllegalArgumentException) {
+                 // Failed
+                 Log.w(
+@@ -54,6 +71,10 @@ class PrivilegedEuiccChannelFactory(context: Context) : DefaultEuiccChannelFacto
+             }
+         }
+ 
+-        return super.tryOpenEuiccChannel(port, isdrAid, seId)
++        return if (!port.card.isRemovable) {
++            super.tryOpenEuiccChannel(port, isdrAid, seId)
++        } else {
++            null
++        }
+     }
+ }

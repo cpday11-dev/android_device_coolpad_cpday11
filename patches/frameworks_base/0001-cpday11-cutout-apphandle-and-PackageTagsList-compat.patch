@@ -1,0 +1,121 @@
+diff --git a/core/java/android/os/PackageTagsList.java b/core/java/android/os/PackageTagsList.java
+index 4bb47ffb3..4c4afef4e 100644
+--- a/core/java/android/os/PackageTagsList.java
++++ b/core/java/android/os/PackageTagsList.java
+@@ -65,6 +65,14 @@ public final class PackageTagsList implements Parcelable {
+         return mPackageTags.containsKey(packageName);
+     }
+ 
++    /**
++     * Compatibility alias removed in Android 17, retained for prebuilt Android 16 IMS service.
++     */
++    @Hide
++    public boolean includes(@NonNull String packageName) {
++        return containsPackage(packageName);
++    }
++
+ 
+     /**
+      * Returns true if the given attribution tag is found within this instance under any package.
+diff --git a/libs/WindowManager/Shell/src/com/android/wm/shell/windowdecor/caption/apphandle/AppHandleViewHolder.kt b/libs/WindowManager/Shell/src/com/android/wm/shell/windowdecor/caption/apphandle/AppHandleViewHolder.kt
+index 9c9304c9f..e1e6ca4d0 100644
+--- a/libs/WindowManager/Shell/src/com/android/wm/shell/windowdecor/caption/apphandle/AppHandleViewHolder.kt
++++ b/libs/WindowManager/Shell/src/com/android/wm/shell/windowdecor/caption/apphandle/AppHandleViewHolder.kt
+@@ -20,6 +20,7 @@ import android.annotation.ColorInt
+ import android.app.ActivityManager.RunningTaskInfo
+ import android.content.Context
+ import android.graphics.Point
++import android.hardware.display.DisplayManager
+ import android.hardware.input.InputManager
+ import android.os.Bundle
+ import android.os.Handler
+@@ -57,6 +58,7 @@ import com.android.wm.shell.windowdecor.additionalviewcontainer.AdditionalSystem
+ import com.android.wm.shell.windowdecor.caption.WindowDecorationViewHolder
+ import com.android.wm.shell.windowdecor.common.ColoredAppHandle
+ import com.android.wm.shell.windowdecor.common.DecorThemeUtil
++import com.android.wm.shell.windowdecor.common.DrawingHandle
+ import com.android.wm.shell.windowdecor.common.Theme
+ import com.android.wm.shell.windowdecor.extension.identityHashCode
+ import com.android.wm.shell.windowdecor.extension.throttleFirstClicks
+@@ -108,6 +110,9 @@ class AppHandleViewHolder(
+             inflate()
+         }
+     private val inputManager = context.getSystemService(InputManager::class.java)
++    private val displayManager = context.getSystemService(DisplayManager::class.java)
++    private val defaultHandlePaddingTop = captionHandle.paddingTop
++    private val defaultHandlePaddingBottom = captionHandle.paddingBottom
+     private val decorThemeUtil = decorThemeUtilFactory.create(context)
+     private val animator = AppHandleAnimator(rootView, captionHandle as ColoredAppHandle)
+     private var statusBarInputLayerExists = false
+@@ -187,6 +192,7 @@ class AppHandleViewHolder(
+             )
+         }
+         this.taskInfo = taskInfo
++        updateCutoutOffset(position, width, height)
+         if (!shouldAddStatusBarInputLayer) {
+             return
+         }
+@@ -207,6 +213,38 @@ class AppHandleViewHolder(
+         }
+     }
+ 
++    private fun updateCutoutOffset(position: Point, width: Int, height: Int) {
++        val topCutout = displayManager?.getDisplay(taskInfo.displayId)?.cutout?.boundingRectTop
++        val overlapsTopCutout =
++            topCutout != null &&
++                !topCutout.isEmpty &&
++                position.y < topCutout.bottom &&
++                position.x < topCutout.right &&
++                (position.x + width) > topCutout.left
++        val handleHeightPx =
++            context.resources.getDimensionPixelSize(R.dimen.app_handle_height).toFloat()
++        val offsetY =
++            if (overlapsTopCutout && height > 0) {
++                val currentCenterY = height / 2f
++                val desiredCenterY =
++                    (topCutout!!.bottom + handleHeightPx * 1.5f)
++                        .coerceAtMost(height - handleHeightPx)
++                (desiredCenterY - currentCenterY).coerceAtLeast(0f)
++            } else {
++                0f
++            }
++        if (captionHandle is DrawingHandle) {
++            captionHandle.verticalCenterOffset = offsetY
++        } else {
++            captionHandle.setPadding(
++                captionHandle.paddingLeft,
++                (defaultHandlePaddingTop + offsetY).toInt(),
++                captionHandle.paddingRight,
++                (defaultHandlePaddingBottom - offsetY).toInt().coerceAtLeast(0),
++            )
++        }
++    }
++
+     override fun onHandleMenuOpened() {
+         animator.animateCaptionHandleAlpha(startValue = 1f, endValue = 0f)
+     }
+diff --git a/libs/WindowManager/Shell/src/com/android/wm/shell/windowdecor/common/DrawingHandle.kt b/libs/WindowManager/Shell/src/com/android/wm/shell/windowdecor/common/DrawingHandle.kt
+index ea836489b..ae49f3353 100644
+--- a/libs/WindowManager/Shell/src/com/android/wm/shell/windowdecor/common/DrawingHandle.kt
++++ b/libs/WindowManager/Shell/src/com/android/wm/shell/windowdecor/common/DrawingHandle.kt
+@@ -80,11 +80,19 @@ class DrawingHandle(context: Context?, attrs: AttributeSet?) :
+     private var currentHandleWidth = handleWidth
+     private var padding = 0
+ 
++    var verticalCenterOffset: Float = 0f
++        set(value) {
++            if (field != value) {
++                field = value
++                invalidate()
++            }
++        }
++
+     override fun onDraw(canvas: Canvas) {
+         super.onDraw(canvas)
+         val handleLeft = (width - currentHandleWidth) / 2 + padding
+         val handleRight = handleLeft + currentHandleWidth - 2 * padding
+-        val handleCenterY = height.toFloat() / 2
++        val handleCenterY = height.toFloat() / 2 + verticalCenterOffset
+         val handleTop = (handleCenterY - currentHandleHeight / 2).toInt().toFloat()
+         val handleBottom = handleTop + currentHandleHeight
+         val cornerRadius = currentHandleHeight / 2

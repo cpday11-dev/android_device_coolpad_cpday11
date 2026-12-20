@@ -1,0 +1,34 @@
+# CPDAY11 MT6789 120Hz smoothness, big-core isolation, GPU boost & VM/UFS tuning
+on property:sys.boot_completed=1
+    # Scheduler uclamp & sugov tuning
+    write /proc/sys/kernel/sched_util_clamp_min_rt_default 384
+    write /dev/cpuctl/top-app/cpu.uclamp.latency_sensitive 1
+    write /dev/cpuctl/top-app/cpu.uclamp.min 12
+    write /dev/cpuctl/foreground/cpu.uclamp.latency_sensitive 1
+    write /dev/cpuctl/background/cpu.uclamp.max 35
+    write /dev/cpuctl/system-background/cpu.uclamp.max 45
+    write /sys/devices/system/cpu/cpufreq/policy0/sugov_ext/up_rate_limit_us 1000
+    write /sys/devices/system/cpu/cpufreq/policy0/sugov_ext/down_rate_limit_us 20000
+    write /sys/devices/system/cpu/cpufreq/policy6/sugov_ext/up_rate_limit_us 1000
+    write /sys/devices/system/cpu/cpufreq/policy6/sugov_ext/down_rate_limit_us 40000
+
+    # A76 big-core isolation (keep 2x A76 big cores for top-app)
+    write /dev/cpuset/top-app/cpus 0-7
+    write /dev/cpuset/foreground/cpus 0-5
+    write /dev/cpuset/background/cpus 0-2
+    write /dev/cpuset/system-background/cpus 0-2
+
+    # Mali-G57 MC2 GPU smart boost & suppress OPP log spam
+    write /sys/module/ged/parameters/boost_gpu_enable 1
+    write /sys/module/ged/parameters/ged_smart_boost 1
+    write /sys/module/ged/parameters/gpu_cust_boost_freq 800000
+    write /sys/module/ged/parameters/gpu_opp_logs_enable 0
+
+    # UFS read ahead & zero iostats overhead
+    write /sys/block/sdc/queue/read_ahead_kb 128
+    write /sys/block/sdc/queue/iostats 0
+
+    # VM tuning for hot-page retention
+    write /proc/sys/vm/swappiness 60
+    write /proc/sys/vm/page-cluster 0
+    write /proc/sys/vm/vfs_cache_pressure 60
