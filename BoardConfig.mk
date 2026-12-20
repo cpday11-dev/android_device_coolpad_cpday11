@@ -28,7 +28,7 @@ BOARD_KERNEL_IMAGE_NAME := Image
 TARGET_NO_KERNEL_OVERRIDE := true
 BOARD_KERNEL_BASE := 0x40000000
 BOARD_KERNEL_PAGESIZE := 4096
-BOARD_KERNEL_CMDLINE := bootopt=64S3,32N2,64N2 bootconfig
+BOARD_KERNEL_CMDLINE := bootopt=64S3,32N2,64N2
 BOARD_BOOTCONFIG := \
     kernel.rcu_nocbs=all \
     kernel.rcutree.enable_rcu_lazy=1 \
@@ -62,8 +62,15 @@ BOARD_USES_FULL_RECOVERY_IMAGE := true
 TARGET_RECOVERY_FSTAB := device/coolpad/cpday11/rootdir/etc/fstab.mt6789
 TARGET_RECOVERY_PIXEL_FORMAT := RGBX_8888
 TARGET_RECOVERY_UI_MARGIN_HEIGHT := 84
-# Install merged recovery SELinux policy as /sepolicy right before packing recovery ramdisk
-BOARD_RECOVERY_IMAGE_PREPARE = cp -f $(TARGET_RECOVERY_ROOT_OUT)/sepolicy.cpday11_merged $(TARGET_RECOVERY_ROOT_OUT)/sepolicy
+# Install merged recovery SELinux policy and stock MTK vendor/odm contexts into
+# recovery ramdisk (vendor_ramdisk01) right before packing so they are not
+# clobbered by AOSP generic recovery stubs (which lack MTK /dev/block/* labels).
+BOARD_RECOVERY_IMAGE_PREPARE = \
+    cp -f $(TARGET_RECOVERY_ROOT_OUT)/sepolicy.cpday11_merged $(TARGET_RECOVERY_ROOT_OUT)/sepolicy && \
+    cp -f vendor/coolpad/cpday11/prebuilt/selinux/vendor_file_contexts $(TARGET_RECOVERY_ROOT_OUT)/vendor_file_contexts && \
+    cp -f vendor/coolpad/cpday11/prebuilt/selinux/vendor_property_contexts $(TARGET_RECOVERY_ROOT_OUT)/vendor_property_contexts && \
+    cp -f vendor/coolpad/cpday11/prebuilt/selinux/vendor_service_contexts $(TARGET_RECOVERY_ROOT_OUT)/vendor_service_contexts && \
+    cp -f vendor/coolpad/cpday11/proprietary/vendor_ramdisk/odm_property_contexts $(TARGET_RECOVERY_ROOT_OUT)/odm_property_contexts
 
 # Kernel modules (174 stock 120Hz vendor_ramdisk + 111 stamped GKI system_dlkm)
 BOARD_VENDOR_RAMDISK_KERNEL_MODULES := $(wildcard device/coolpad/cpday11-kernel/vendor_ramdisk/*.ko)

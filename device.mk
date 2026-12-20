@@ -114,9 +114,14 @@ PRODUCT_PACKAGES += \
 PRODUCT_PACKAGES += \
     cpday11_merged_recovery_sepolicy
 
-# Recovery HALs, OTA sideload, and PixelOS Updater (cpday11-dev/ota)
+# Recovery HALs, A/B OTA runtime, OTA sideload, and PixelOS Updater (cpday11-dev/ota)
 PRODUCT_PACKAGES += \
     android.hardware.health-service.example_recovery \
+    update_engine \
+    update_engine_client \
+    update_verifier \
+    otapreopt_script \
+    bootctl \
     update_engine_sideload \
     Updater \
     Cpday11UpdaterOverlay
